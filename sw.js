@@ -1,14 +1,11 @@
-const CACHE='ceh-v30';
+const CACHE='ceh-v31';
 const ASSETS=[
   './',
   './index.html',
   './styles.css?v=22',
-  './app.js?v=16',
+  './app.js?v=17',
   './manifest.webmanifest',
-  './data/source-questions/ceh13-01.json',
-  './data/source-questions/ceh13-02.json',
-  './data/source-questions/ceh13-03.json',
-  './data/source-questions/ECCouncil-312-50v13-2026.json',
+  './data/source-questions/NEW-CEH-312-50v13-Q740.json',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

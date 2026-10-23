@@ -1,16 +1,10 @@
 const DATA_URLS = [
-  'data/source-questions/ceh13-01.json',
-  'data/source-questions/ceh13-02.json',
-  'data/source-questions/ceh13-03.json',
-  'data/source-questions/ECCouncil-312-50v13-2026.json',
+  'data/source-questions/NEW-CEH-312-50v13-Q740.json',
 ];
-const LETTERS = ['A', 'B', 'C', 'D'];
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const LAST_QUESTION_KEY = 'ceh-last-question';
 const SOURCE_LABELS = {
-  'ceh13-01.pdf': 'CEH 13-01',
-  'ceh13-02.pdf': 'CEH 13-02',
-  'ceh13-03.pdf': 'CEH 13-03',
-  'ECCouncil-312-50v13-2026.pdf': 'ECCouncil 2026',
+  'NEW-CEH-312-50v13-Q740.pdf': 'CEH Q740',
 };
 
 let questions = [];

@@ -1,25 +1,32 @@
-# CEH v13 Practice - 手機刷題 PWA MVP
+# CEH v13 Practice - 手機刷題 PWA
 
-這是一個不需要後端、不需要資料庫、可直接部署的靜態 PWA。
+純靜態、手機優先、可離線使用的 CEH 單題閱讀器，可直接部署到 GitHub Pages。
 
-## 已完成
+## 目前題庫
 
-- 925 題：整合 `questions/` 內四份 PDF 與可完整解析的 HTML 題目（其中 `ceh13-02.pdf` 原始檔缺少第 110 題）
-- 英文原題、繁體中文翻譯與逐題解析
-- A/B/C/D 單選題
-- 官方答案比對
-- 學習模式
-- 「我完全不會」標記
-- 錯題 / 不會 / 收藏題目複習
-- localStorage 保存學習紀錄
-- 簡易加權出題：新題、錯題、不會題會較常出現
-- 25 / 50 / 125 / 916 題模擬考
-- 正確率與主題統計
-- PWA manifest + Service Worker，可離線快取
+- **740 題**，來源為 `questions/NEW-CEH-312-50v13-Q740.pdf`（Q1–Q740，編號連續）。
+- 全部保留英文原題；目前**尚未提供繁體中文翻譯**。
+- 737 題為 4 個選項；Q628、Q651 為 5 個選項；Q641 為 6 個選項。
+- 答案以 PDF 的**綠色粗體選項**為準，全部 740 題都是 `source-verified`。
+- 735 題另有 `Correct Answer:` 行，已與綠標交叉比對，結果 0 衝突。
+- Q3、Q32、Q250、Q500、Q656 沒有 `Correct Answer:` 行，仍以綠標作為來源答案。
+- PDF 沒有逐題解析，本題庫不自行生成官方解析。
+- `topic` 是程式依關鍵字做的近似分類，只是介面輔助，不代表 EC-Council 官方分類。
+- 來源 PDF 的明顯缺字、缺右括號與錯字已做最小修正，記錄在 `data/source-questions/manifest.json` 與 `scripts/import_pdfs.py`。
+
+> `source-verified` 只代表「與來源 PDF 的綠標一致」，不代表已獨立驗證每一題的技術正確性。若要做技術事實審核，應另建立 review 流程，不應把推測直接覆蓋來源答案。
+
+## 目前功能
+
+- 單題閱讀、上一題／下一題、輸入題號跳題
+- 顯示／隱藏答案
+- 深色模式
+- 桌機鍵盤左右鍵切題、空白鍵切換答案
+- 記住上次閱讀的題號
+- PWA manifest + Service Worker，可離線重新整理
 - 手機優先 Responsive UI
 
-> 注意：`ceh13-01.pdf` 的答案頁只有答案，沒有逐題 Explanation，因此本 MVP 不自行產生「官方解析」。
-> `topic` 是程式用關鍵字做的近似分類，只是介面輔助，不代表 EC-Council 官方分類。
+目前**尚未實作**：繁體中文翻譯、學習模式、錯題／收藏複習、模擬考、正確率統計。README 不再把這些列為已完成功能。
 
 ## 30 秒本機啟動
 
@@ -44,7 +51,7 @@ http://localhost:8080
 2. 啟動：`uv run python -m http.server 8080 --bind 0.0.0.0`
 3. 手機開：`http://192.168.1.20:8080`
 
-這樣可以測試手機介面。Service Worker / 安裝 PWA 在非 localhost 的純 HTTP LAN 位址可能受瀏覽器限制；正式部署到 HTTPS 後即可正常安裝。
+這樣可以測試手機介面。Service Worker／安裝 PWA 在非 localhost 的純 HTTP LAN 位址可能受瀏覽器限制；正式部署到 HTTPS 後即可正常安裝。
 
 ## 正式上線：GitHub Pages
 
@@ -56,7 +63,7 @@ http://localhost:8080
 4. 部署完成後開啟 `https://yuan-0816.github.io/ceh-mobile-practice/`
 5. 用手機瀏覽器開啟 HTTPS 網址，即可「加入主畫面」
 
-部署流程只會發布網站檔案，不會把 `questions/` 內的來源 PDF 放進 Pages 成品。
+部署流程只會發布網站檔案，不會把 `questions/` 或 `old_questions/` 內的來源 PDF 放進 Pages 成品。
 
 ## 另一個快速方式：Vercel
 
@@ -69,27 +76,52 @@ http://localhost:8080
 
 ## 題庫資料格式
 
-`data/questions.json`
+正式資料：`data/source-questions/NEW-CEH-312-50v13-Q740.json`
 
 ```json
 {
   "id": 1,
+  "sourceQuestionId": 1,
   "question": "English question...",
-  "questionZh": "繁體中文題目...",
+  "questionZh": "",
   "options": ["A...", "B...", "C...", "D..."],
-  "optionsZh": ["選項 A...", "選項 B...", "選項 C...", "選項 D..."],
+  "optionsZh": [],
   "correctIndex": 3,
+  "answerLetter": "D",
+  "answerText": "Option D text",
+  "sourceAnswerText": "D",
   "answerStatus": "source-verified",
-  "answerText": "Call Spoofing",
-  "topic": "Network & Perimeter",
-  "source": "ceh13-01.pdf",
-  "explanation": "..."
+  "topic": "Network and Perimeter Hacking",
+  "source": "NEW-CEH-312-50v13-Q740.pdf"
 }
 ```
 
+- `options` 長度可為 4–6；`correctIndex` 必須落在實際選項範圍內。
+- 目前 `questionZh` 與 `optionsZh` 保留空值；未來加入繁中翻譯時再填寫。
+- `data/source-questions/manifest.json` 記錄總題數、來源檔名與答案狀態統計。
+- 重新匯入題庫：
+
+```bash
+uv run --with pymupdf python scripts/import_pdfs.py
+```
+
+## 答案與題目檢查
+
+匯入腳本會執行下列檢查，任一項失敗就不會覆寫題庫：
+
+- 題號必須是 1–740 且連續、唯一。
+- 每題必須有 4–6 個非空選項，選項之間不可重複。
+- `correctIndex` 必須對應 `answerLetter`，且 `answerText` 必須等於該選項。
+- 綠標答案必須每題恰好一個；有 `Correct Answer:` 行時必須與綠標一致。
+- 題目、選項不可殘留浮水印、`Question #`、`Correct Answer` 等解析雜訊。
+- 題目文字不可重複。
+
+本次另做新舊題庫交叉比對：413 題文字相同，其中 35 題的答案文字有實質差異。差異多來自舊題庫的答案不同、選項順序不同或舊資料本身有誤，不代表新題庫一定錯誤；若要逐題做技術事實審核，應另建立可追溯的 review 記錄。
+
 ## 下一版建議
 
-1. 對四份題庫進行重複題 / 相似題標記
-2. 真正的 spaced repetition：1d / 3d / 7d / 14d
-3. 加入「考試錯題只重刷」與 Domain 篩選
-4. 匯出 / 匯入學習紀錄 JSON，避免換手機遺失 localStorage
+1. 對 740 題做技術事實審核，將有爭議的綠標答案標記為 `review-needed`，不直接覆蓋來源。
+2. 加入繁體中文翻譯（`questionZh`／`optionsZh`），保留英文原題。
+3. 實作學習模式、錯題／收藏複習與模擬考。
+4. 加入 Domain 篩選與真正的 spaced repetition。
+5. 匯出／匯入學習紀錄 JSON，避免換手機遺失 localStorage。

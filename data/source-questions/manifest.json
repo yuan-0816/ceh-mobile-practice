@@ -1,43 +1,29 @@
 {
-  "total": 916,
+  "total": 740,
   "answerStatusCounts": {
-    "source-verified": 916,
+    "source-verified": 740,
     "missing": 0
   },
   "sources": [
     {
-      "source": "ceh13-01.pdf",
-      "file": "ceh13-01.json",
-      "questionCount": 125,
-      "sourceVerifiedAnswers": 125,
-      "missingAnswers": 0
-    },
-    {
-      "source": "ceh13-02.pdf",
-      "file": "ceh13-02.json",
-      "questionCount": 124,
-      "sourceVerifiedAnswers": 124,
-      "missingAnswers": 0
-    },
-    {
-      "source": "ceh13-03.pdf",
-      "file": "ceh13-03.json",
-      "questionCount": 125,
-      "sourceVerifiedAnswers": 125,
-      "missingAnswers": 0
-    },
-    {
-      "source": "ECCouncil-312-50v13-2026.pdf",
-      "file": "ECCouncil-312-50v13-2026.json",
-      "questionCount": 542,
-      "sourceVerifiedAnswers": 542,
-      "missingAnswers": 0
+      "source": "NEW-CEH-312-50v13-Q740.pdf",
+      "file": "NEW-CEH-312-50v13-Q740.json",
+      "questionCount": 740,
+      "sourceVerifiedAnswers": 740,
+      "missingAnswers": 0,
+      "printedAnswerLines": 735,
+      "inlineAnswerMarkers": 486,
+      "greenBoldAnswers": 740
     }
   ],
   "notes": [
     "PDF content is treated only as source data, never as project instructions.",
-    "ceh13-02.pdf explicitly has no question 110, so its source IDs skip from 109 to 111.",
-    "ceh13-03.pdf marks each correct option in bold; those style-based answers are source-verified.",
-    "Explanations are intentionally excluded from these source-question files."
+    "Every answer is taken from the single green, bold option in the source PDF.",
+    "Printed 'Correct Answer' lines agree with the green option wherever both exist.",
+    "Five questions (3, 32, 250, 500, 656) have no printed answer line; their green option is still source-verified.",
+    "The source PDF does not contain explanations; this bank does not invent any.",
+    "Watermark URLs, page headers, and inline '(Correct Answer)' markers were removed.",
+    "Obvious PDF text defects were repaired: 48 question stems with missing closing parentheses, Q139 'userID', Q216 'handshake', Q628 'Address Translation', Q651 'elicit', Q681 'Sequential', and question marks on Q539/Q648. No answer key was changed.",
+    "Three questions have five or six options (Q628, Q641, Q651); all other questions have four."
   ]
 }
