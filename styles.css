@@ -8,6 +8,9 @@
   --blue: #246b9b;
   --answer: #eaf5ef;
   --answer-line: #3a7d5b;
+  --mark: #8a6412;
+  --mark-soft: #fdf6e3;
+  --mark-line: #d9b04a;
   font-family: "Segoe UI", Arial, "Noto Sans TC", sans-serif;
 }
 
@@ -21,6 +24,9 @@
   --blue: #76b9df;
   --answer: #193529;
   --answer-line: #78c59b;
+  --mark: #f0cf7a;
+  --mark-soft: #2c2617;
+  --mark-line: #7d6220;
 }
 
 :root {
@@ -343,9 +349,50 @@ button { font: inherit; }
 
 .mobile-question-jump { display: none; }
 
+.question-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.action-button:hover,
+.action-button:focus-visible {
+  border-color: var(--blue);
+  outline: 0;
+}
+
+.mark-toggle span { font-size: 15px; line-height: 1; }
+
+.mark-toggle.is-marked {
+  border-color: var(--mark-line);
+  background: var(--mark-soft);
+  color: var(--mark);
+}
+
+.mode-toggle.is-active {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 8%, var(--surface));
+}
+
 .question-page h1 {
   max-width: 850px;
-  margin: -8px 0 38px;
+  margin: 0 0 38px;
   font-family: "Segoe UI", Arial, "Noto Sans TC", sans-serif;
   font-size: 27px;
   font-weight: 400;
@@ -411,6 +458,19 @@ button { font: inherit; }
 
 .state-message p { color: var(--muted); line-height: 1.6; }
 
+.empty-action {
+  margin-top: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--navy);
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.empty-action:hover,
+.empty-action:focus-visible { border-color: var(--blue); }
+
 .site-disclaimer {
   width: min(calc(100% - 48px), 1180px);
   margin: -60px auto 36px;
@@ -470,6 +530,14 @@ button { font: inherit; }
   }
 
   .mobile-question-jump div { max-width: 150px; }
+
+  .question-actions { margin: 16px 0 0; }
+
+  .action-button {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
 
   .mobile-source label {
     color: var(--muted);
