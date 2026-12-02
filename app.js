@@ -72,6 +72,7 @@ function escapeHtml(value = '') {
 }
 
 function headerMarkup() {
+  const inMarkedMode = practiceMode === 'marked';
   return `
     <header class="site-header">
       <div class="site-header-inner">
@@ -80,6 +81,9 @@ function headerMarkup() {
           <strong>Exam Reader</strong>
         </a>
         <div class="header-status"><span></span>Source verified</div>
+        <button type="button" class="header-mode-toggle ${inMarkedMode ? 'is-active' : ''}" data-mode-toggle aria-pressed="${inMarkedMode}" title="${inMarkedMode ? '回到全部題庫' : '只刷標註的難題'}">
+          ${inMarkedMode ? '← 全部題庫' : `刷難題 (${markedIds.size})`}
+        </button>
         <button type="button" class="theme-toggle" data-theme-toggle aria-label="切換深色模式" title="切換深色模式">
           <span aria-hidden="true">☾</span>
         </button>
@@ -174,9 +178,6 @@ function renderQuestion() {
             <span aria-hidden="true">${isMarked ? '★' : '☆'}</span>
             ${isMarked ? '已標註難題' : '標註為難題'}
           </button>
-          <button type="button" class="action-button mode-toggle ${inMarkedMode ? 'is-active' : ''}" data-mode-toggle aria-pressed="${inMarkedMode}">
-            ${inMarkedMode ? '← 回到全部題庫' : `刷難題 (${markedIds.size})`}
-          </button>
         </div>
 
         <h1 id="question-title" tabindex="-1">${escapeHtml(question.question)}</h1>
@@ -235,7 +236,9 @@ function renderQuestion() {
     select.addEventListener('change', () => moveToSource(select.value));
   });
   document.querySelector('[data-mark-toggle]').addEventListener('click', toggleMark);
-  document.querySelector('[data-mode-toggle]').addEventListener('click', togglePracticeMode);
+  document.querySelectorAll('[data-mode-toggle]').forEach(button => {
+    button.addEventListener('click', togglePracticeMode);
+  });
 }
 
 function renderMarkedEmpty() {
@@ -249,7 +252,9 @@ function renderMarkedEmpty() {
     </main>
   `;
   bindThemeToggle();
-  document.querySelector('[data-mode-toggle]').addEventListener('click', togglePracticeMode);
+  document.querySelectorAll('[data-mode-toggle]').forEach(button => {
+    button.addEventListener('click', togglePracticeMode);
+  });
 }
 
 function toggleMark() {
