@@ -24,12 +24,37 @@
 - 深色模式
 - 桌機鍵盤左右鍵切題、空白鍵切換答案、M 鍵標註難題
 - 記住上次閱讀的題號與刷題模式
+- 難題清單備份與還原（頁首「⇅ 備份」）：可下載 JSON 備份檔、選擇檔案或貼上題號清單還原
 - PWA manifest + Service Worker，可離線重新整理
 - 手機優先 Responsive UI
 
-標註的難題保存在瀏覽器 `localStorage`（key：`ceh-marked-questions`），只存在這台裝置，不會上傳。清除瀏覽器資料會一併清除標註。
+標註的難題保存在瀏覽器 `localStorage`（key：`ceh-marked-questions`），只存在這台裝置，不會上傳。清除瀏覽器資料會一併清除標註，因此建議定期用「⇅ 備份」下載備份檔，並存到 OneDrive 等雲端資料夾，另一台電腦再用「還原」匯入。
+
+每次標註變更時，另外會在 `ceh-marked-questions-history` 保留最近 5 份快照；主資料毀損時會自動改用最新的快照。
 
 目前**尚未實作**：繁體中文翻譯、學習模式、錯題紀錄、模擬考、正確率統計。README 不再把這些列為已完成功能。
+
+## 難題備份檔格式
+
+「⇅ 備份 → 下載備份檔」會產生 `ceh-marked-YYYY-MM-DD.json`：
+
+```json
+{
+  "app": "ceh-mobile-practice",
+  "kind": "marked-questions",
+  "version": 1,
+  "exportedAt": "2026-12-13T07:50:15.452Z",
+  "questionBank": "NEW-CEH-312-50v13-Q740.pdf",
+  "totalQuestions": 740,
+  "markedCount": 138,
+  "markedIds": [329, 331, 333]
+}
+```
+
+還原時三種格式都接受：上表的完整物件、只有 `markedIds` 的物件、或單純的題號陣列（例如 `[329, 331, 333]`）。匯入會自動去除重複、忽略非整數與超出題庫範圍的題號。
+
+- **合併匯入**：聯集，適合把另一台裝置的難題帶過來，不會蓋掉現有標記。
+- **用備份取代**：以備份內容完全取代目前清單，需要二次確認。
 
 ## 30 秒本機啟動
 
@@ -127,4 +152,4 @@ uv run --with pymupdf python scripts/import_pdfs.py
 2. 加入繁體中文翻譯（`questionZh`／`optionsZh`），保留英文原題。
 3. 實作學習模式、錯題／收藏複習與模擬考。
 4. 加入 Domain 篩選與真正的 spaced repetition。
-5. 匯出／匯入學習紀錄 JSON，避免換手機遺失 localStorage。
+5. 若需要跨裝置自動同步（不用手動備份），再評估 Chrome 擴充功能搭配 `chrome.storage.sync`。

@@ -68,7 +68,7 @@ button { font: inherit; }
 
 .site-header-inner {
   display: grid;
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: 1fr auto auto auto auto;
   align-items: center;
   gap: 28px;
   width: min(calc(100% - 64px), 1180px);
@@ -157,6 +157,177 @@ button { font: inherit; }
   color: var(--blue);
   background: color-mix(in srgb, var(--blue) 8%, var(--surface));
 }
+
+.sync-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.sync-toggle:hover,
+.sync-toggle:focus-visible {
+  border-color: var(--blue);
+  outline: 0;
+}
+
+.sync-toggle-icon { font-size: 14px; line-height: 1; }
+
+.sync-dialog {
+  width: min(calc(100% - 32px), 520px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgba(9, 18, 26, .35);
+}
+
+.sync-dialog::backdrop {
+  background: rgba(9, 18, 26, .55);
+}
+
+.sync-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: min(85vh, 760px);
+}
+
+.sync-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sync-head h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  letter-spacing: -.01em;
+}
+
+.sync-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.sync-close {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.sync-close:hover,
+.sync-close:focus-visible { border-color: var(--blue); outline: 0; }
+
+.sync-body {
+  display: grid;
+  gap: 20px;
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+}
+
+.sync-block {
+  display: grid;
+  gap: 10px;
+}
+
+.sync-block h3 {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.sync-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sync-summary strong { color: var(--navy); font-size: 16px; }
+
+.sync-hint {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.sync-file-label { position: relative; overflow: hidden; }
+
+.sync-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sync-textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--select-border);
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.sync-textarea:focus-visible { border-color: var(--blue); outline: 0; }
+
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action-button.is-primary {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--page);
+  justify-content: center;
+}
+
+.action-button.is-primary:hover,
+.action-button.is-primary:focus-visible { border-color: var(--blue); }
+
+.action-button.is-danger { border-color: var(--mark-line); color: var(--mark); }
+
+.sync-status {
+  margin: 0;
+  min-height: 1.2em;
+  color: var(--answer-line);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sync-status.is-error { color: #b4453a; }
+
+:root[data-theme="dark"] .sync-status.is-error { color: #f09a91; }
 
 .desktop-nav {
   display: flex;
@@ -500,7 +671,7 @@ button { font: inherit; }
 
 @media (max-width: 760px) {
   .site-header-inner {
-    grid-template-columns: 1fr auto auto auto;
+    grid-template-columns: 1fr auto auto auto auto;
     gap: 10px;
     width: calc(100% - 32px);
     min-height: 64px;
@@ -637,8 +808,10 @@ button { font: inherit; }
 }
 
 @media (max-width: 520px) {
-  .site-header-inner { grid-template-columns: 1fr auto auto; }
+  .site-header-inner { grid-template-columns: 1fr auto auto auto; }
   .header-status { display: none; }
+  .sync-toggle { padding: 7px 10px; }
+  .sync-toggle-label { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

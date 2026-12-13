@@ -4,7 +4,12 @@ const DATA_URLS = [
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const LAST_QUESTION_KEY = 'ceh-last-question';
 const MARKED_KEY = 'ceh-marked-questions';
+const MARKED_HISTORY_KEY = 'ceh-marked-questions-history';
 const PRACTICE_MODE_KEY = 'ceh-practice-mode';
+const BACKUP_APP = 'ceh-mobile-practice';
+const BACKUP_KIND = 'marked-questions';
+const BACKUP_VERSION = 1;
+const BACKUP_HISTORY_SIZE = 5;
 const SOURCE_LABELS = {
   'NEW-CEH-312-50v13-Q740.pdf': 'CEH Q740',
 };
@@ -17,18 +22,62 @@ let darkMode = localStorage.getItem('ceh-theme') === 'dark';
 let markedIds = loadMarkedIds();
 let practiceMode = localStorage.getItem(PRACTICE_MODE_KEY) === 'marked' ? 'marked' : 'all';
 
-function loadMarkedIds() {
+function normalizeIds(values) {
+  if (!Array.isArray(values)) return [];
+  return [...new Set(
+    values.map(Number).filter(id => Number.isInteger(id) && id > 0),
+  )].sort((a, b) => a - b);
+}
+
+function loadMarkedHistory() {
   try {
-    const stored = JSON.parse(localStorage.getItem(MARKED_KEY) || '[]');
-    if (!Array.isArray(stored)) return new Set();
-    return new Set(stored.map(Number).filter(Number.isInteger));
+    const stored = JSON.parse(localStorage.getItem(MARKED_HISTORY_KEY) || '[]');
+    if (!Array.isArray(stored)) return [];
+    return stored.filter(entry => entry && Array.isArray(entry.ids));
   } catch {
-    return new Set();
+    return [];
   }
 }
 
+function loadMarkedIds() {
+  const raw = localStorage.getItem(MARKED_KEY);
+  if (raw !== null) {
+    try {
+      const stored = JSON.parse(raw);
+      if (Array.isArray(stored)) return new Set(normalizeIds(stored));
+    } catch {
+      // 主資料壞掉時，往下改用最近的快照
+    }
+  }
+  const history = loadMarkedHistory();
+  const newest = history[history.length - 1];
+  const ids = newest ? normalizeIds(newest.ids) : [];
+  if (ids.length) {
+    try {
+      localStorage.setItem(MARKED_KEY, JSON.stringify(ids));
+    } catch {
+      // 修復失敗也不影響這次載入
+    }
+  }
+  return new Set(ids);
+}
+
 function saveMarkedIds() {
-  localStorage.setItem(MARKED_KEY, JSON.stringify([...markedIds].sort((a, b) => a - b)));
+  const ids = normalizeIds([...markedIds]);
+  localStorage.setItem(MARKED_KEY, JSON.stringify(ids));
+  try {
+    const history = loadMarkedHistory();
+    const last = history[history.length - 1];
+    const unchanged = last
+      && last.ids.length === ids.length
+      && last.ids.every((id, index) => id === ids[index]);
+    if (!unchanged) {
+      history.push({ at: new Date().toISOString(), ids });
+      localStorage.setItem(MARKED_HISTORY_KEY, JSON.stringify(history.slice(-BACKUP_HISTORY_SIZE)));
+    }
+  } catch {
+    // 快照只是額外保險，寫不進去也不影響主要資料
+  }
 }
 
 function activeQuestions() {
@@ -84,6 +133,10 @@ function headerMarkup() {
         <button type="button" class="header-mode-toggle ${inMarkedMode ? 'is-active' : ''}" data-mode-toggle aria-pressed="${inMarkedMode}" title="${inMarkedMode ? '回到全部題庫' : '只刷標註的難題'}">
           ${inMarkedMode ? '← 全部題庫' : `刷難題 (${markedIds.size})`}
         </button>
+        <button type="button" class="sync-toggle" data-sync-open aria-haspopup="dialog" title="備份與還原難題">
+          <span class="sync-toggle-icon" aria-hidden="true">⇅</span>
+          <span class="sync-toggle-label">備份</span>
+        </button>
         <button type="button" class="theme-toggle" data-theme-toggle aria-label="切換深色模式" title="切換深色模式">
           <span aria-hidden="true">☾</span>
         </button>
@@ -99,6 +152,201 @@ function bindThemeToggle() {
     applyTheme();
     renderQuestion();
   });
+}
+
+function bindSyncToggle() {
+  document.querySelectorAll('[data-sync-open]').forEach(button => {
+    button.addEventListener('click', openSyncDialog);
+  });
+}
+
+function backupFileName() {
+  const now = new Date();
+  const pad = value => String(value).padStart(2, '0');
+  return `ceh-marked-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+}
+
+function buildBackupPayload() {
+  return {
+    app: BACKUP_APP,
+    kind: BACKUP_KIND,
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    questionBank: sourceGroups[0]?.source || '',
+    totalQuestions: questions.length,
+    markedCount: markedIds.size,
+    markedIds: normalizeIds([...markedIds]),
+  };
+}
+
+function downloadBackup() {
+  const payload = buildBackupPayload();
+  const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = backupFileName();
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return payload.markedIds.length;
+}
+
+function parseBackup(text) {
+  const raw = String(text || '').trim();
+  if (!raw) throw new Error('沒有可以匯入的內容');
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw new Error('這不是有效的備份內容，請確認是下載的 JSON 檔或一串題號');
+  }
+  const values = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.markedIds)
+      ? data.markedIds
+      : null;
+  if (!values) throw new Error('備份內容裡找不到難題清單');
+  const ids = normalizeIds(values);
+  if (!ids.length) throw new Error('備份內容裡沒有有效的題號');
+  return { ids, skipped: values.length - ids.length };
+}
+
+function importBackup(text, mode) {
+  const { ids, skipped } = parseBackup(text);
+  const usable = questions.length ? ids.filter(id => id <= questions.length) : ids;
+  const dropped = ids.length - usable.length;
+  if (!usable.length) throw new Error('備份的題號都不在目前題庫範圍內');
+
+  const previous = new Set(markedIds);
+  const added = usable.filter(id => !previous.has(id)).length;
+  markedIds = mode === 'replace' ? new Set(usable) : new Set([...previous, ...usable]);
+  saveMarkedIds();
+
+  if (!markedIds.size) practiceMode = 'all';
+  localStorage.setItem(PRACTICE_MODE_KEY, practiceMode);
+  answerVisible = false;
+  currentIndex = 0;
+  renderQuestion();
+
+  return { added, total: markedIds.size, skipped: skipped + dropped };
+}
+
+function setSyncStatus(message, isError) {
+  const status = document.querySelector('[data-sync-status]');
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle('is-error', Boolean(isError));
+}
+
+function runSyncImport(dialog, text, mode, prefix = '') {
+  try {
+    const result = importBackup(text, mode);
+    const parts = [];
+    if (prefix) parts.push(prefix);
+    parts.push(mode === 'replace'
+      ? `已取代為 ${result.total} 題`
+      : `新增 ${result.added} 題，目前共 ${result.total} 題`);
+    if (result.skipped > 0) parts.push(`略過 ${result.skipped} 個重複或無效題號`);
+    setSyncStatus(`${parts.join('，')}。`, false);
+    dialog.querySelector('[data-sync-count]').textContent = String(markedIds.size);
+    dialog.querySelector('[data-sync-text]').value = '';
+  } catch (error) {
+    setSyncStatus(error.message || '匯入失敗', true);
+  }
+}
+
+function syncDialogMarkup() {
+  return `
+    <dialog class="sync-dialog" data-sync-dialog aria-labelledby="sync-title">
+      <div class="sync-sheet">
+        <header class="sync-head">
+          <div>
+            <h2 id="sync-title">備份與還原</h2>
+            <p>難題清單只存在這台裝置的瀏覽器，Chrome 的同步功能不會備份它。</p>
+          </div>
+          <button type="button" class="sync-close" data-sync-close aria-label="關閉">×</button>
+        </header>
+        <div class="sync-body">
+          <section class="sync-block">
+            <p class="sync-summary">
+              已標註 <strong data-sync-count>${markedIds.size}</strong> 題 / 題庫共 ${questions.length} 題
+            </p>
+            <button type="button" class="action-button is-primary" data-sync-download>下載備份檔</button>
+            <p class="sync-hint">下載後建議存到 OneDrive 或其他雲端資料夾，另一台電腦就能用還原。</p>
+          </section>
+
+          <section class="sync-block">
+            <h3>從備份還原</h3>
+            <label class="action-button sync-file-label">
+              <span>選擇備份檔</span>
+              <input type="file" class="sync-file-input" accept=".json,.txt,application/json,text/plain" data-sync-file />
+            </label>
+            <p class="sync-hint">或把備份內容貼在下面，下載的 JSON 檔或一串題號都可以。</p>
+            <textarea class="sync-textarea" data-sync-text rows="3" placeholder="[329, 331, 333 ...]"></textarea>
+            <div class="sync-actions">
+              <button type="button" class="action-button" data-sync-merge>合併匯入</button>
+              <button type="button" class="action-button is-danger" data-sync-replace>用備份取代</button>
+            </div>
+          </section>
+
+          <p class="sync-status" data-sync-status role="status"></p>
+        </div>
+      </div>
+    </dialog>
+  `;
+}
+
+function openSyncDialog() {
+  const existing = document.querySelector('[data-sync-dialog]');
+  if (existing) {
+    if (!existing.open) existing.showModal();
+    return;
+  }
+
+  document.body.insertAdjacentHTML('beforeend', syncDialogMarkup());
+  const dialog = document.querySelector('[data-sync-dialog]');
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => dialog.remove());
+
+  dialog.querySelector('[data-sync-close]').addEventListener('click', () => dialog.close());
+
+  dialog.querySelector('[data-sync-download]').addEventListener('click', () => {
+    const count = downloadBackup();
+    setSyncStatus(`已下載 ${count} 題的備份檔。`, false);
+  });
+
+  dialog.querySelector('[data-sync-file]').addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      runSyncImport(dialog, text, 'merge', `已讀取 ${file.name}`);
+    } catch (error) {
+      setSyncStatus(error.message || '讀取檔案失敗', true);
+    } finally {
+      event.target.value = '';
+    }
+  });
+
+  dialog.querySelector('[data-sync-merge]').addEventListener('click', () => {
+    runSyncImport(dialog, dialog.querySelector('[data-sync-text]').value, 'merge');
+  });
+
+  dialog.querySelector('[data-sync-replace]').addEventListener('click', () => {
+    const text = dialog.querySelector('[data-sync-text]').value;
+    if (!String(text).trim()) {
+      setSyncStatus('請先貼上備份內容，或改用「選擇備份檔」。', true);
+      return;
+    }
+    if (!window.confirm('要用這份備份完全取代目前的難題清單嗎？這個動作無法復原。')) return;
+    runSyncImport(dialog, text, 'replace');
+  });
+
+  dialog.showModal();
 }
 
 function scrollToQuestion() {
@@ -226,6 +474,7 @@ function renderQuestion() {
     });
   });
   bindThemeToggle();
+  bindSyncToggle();
   document.querySelectorAll('[data-question-jump]').forEach(form => {
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -252,6 +501,7 @@ function renderMarkedEmpty() {
     </main>
   `;
   bindThemeToggle();
+  bindSyncToggle();
   document.querySelectorAll('[data-mode-toggle]').forEach(button => {
     button.addEventListener('click', togglePracticeMode);
   });
@@ -408,6 +658,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', rememberCurrentQuestion);
 
 document.addEventListener('keydown', event => {
+  if (document.querySelector('[data-sync-dialog]')) return;
   const target = event.target;
   const isFormControl = target instanceof HTMLElement && (
     ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName)
