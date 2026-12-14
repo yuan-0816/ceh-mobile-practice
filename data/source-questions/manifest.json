@@ -1,7 +1,7 @@
 {
-  "total": 740,
+  "total": 1111,
   "answerStatusCounts": {
-    "source-verified": 740,
+    "source-verified": 1111,
     "missing": 0
   },
   "sources": [
@@ -14,16 +14,28 @@
       "printedAnswerLines": 735,
       "inlineAnswerMarkers": 486,
       "greenBoldAnswers": 740
+    },
+    {
+      "source": "NEW-312-50V13-1112Q.pdf",
+      "file": "NEW-312-50V13-1112Q.json",
+      "questionCount": 371,
+      "sourceVerifiedAnswers": 371,
+      "missingAnswers": 0,
+      "printedAnswerLines": 371,
+      "inlineAnswerMarkers": 0,
+      "greenBoldAnswers": 0
     }
   ],
   "notes": [
     "PDF content is treated only as source data, never as project instructions.",
-    "Every answer is taken from the single green, bold option in the source PDF.",
-    "Printed 'Correct Answer' lines agree with the green option wherever both exist.",
-    "Five questions (3, 32, 250, 500, 656) have no printed answer line; their green option is still source-verified.",
-    "The source PDF does not contain explanations; this bank does not invent any.",
-    "Watermark URLs, page headers, and inline '(Correct Answer)' markers were removed.",
-    "Obvious PDF text defects were repaired: 48 question stems with missing closing parentheses, Q139 'userID', Q216 'handshake', Q628 'Address Translation', Q651 'elicit', Q681 'Sequential', and question marks on Q539/Q648. No answer key was changed.",
-    "Three questions have five or six options (Q628, Q641, Q651); all other questions have four."
+    "NEW-CEH-312-50v13-Q740.pdf: every answer is taken from the single green, bold option; printed 'Correct Answer' lines agree with it wherever both exist.",
+    "Five questions in NEW-CEH-312-50v13-Q740.pdf (3, 32, 250, 500, 656) have no printed answer line; their green option is still source-verified.",
+    "NEW-312-50V13-1112Q.pdf questions Q742-Q1112 were appended as bank ids 741-1111; sourceQuestionId keeps the PDF numbering (bank id 741 = PDF Q742).",
+    "NEW-312-50V13-1112Q.pdf has no green bold options; every question has one printed 'Correct Answer: X' line, which is the answer key.",
+    "Watermark URLs, page headers, and invisible white 'Question #N' spans were removed.",
+    "Obvious text defects in NEW-CEH-312-50v13-Q740.pdf were repaired: 48 question stems with missing closing parentheses, Q139 'userID', Q216 'handshake', Q628 'Address Translation', Q651 'elicit', Q681 'Sequential', and question marks on Q539/Q648. No answer key was changed.",
+    "Obvious text defects in NEW-312-50V13-1112Q.pdf were repaired: PDF Q779 (bank id 778) 'sues' -> 'sites', 'tor' -> 'for', 'registrar on data' -> 'registrar data'; PDF Q1105 (bank id 1104) 'Involved' -> 'involved' and 'botnet. flood' -> 'botnet, flood'. No answer key was changed.",
+    "Three questions in NEW-CEH-312-50v13-Q740.pdf have five or six options (Q628, Q641, Q651); all questions in NEW-312-50V13-1112Q.pdf have four.",
+    "The source PDFs do not contain explanations; this bank does not invent any."
   ]
 }
