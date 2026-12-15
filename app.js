@@ -7,6 +7,7 @@ const LAST_QUESTION_KEY = 'ceh-last-question';
 const MARKED_KEY = 'ceh-marked-questions';
 const MARKED_HISTORY_KEY = 'ceh-marked-questions-history';
 const PRACTICE_MODE_KEY = 'ceh-practice-mode';
+const RANDOM_SESSION_KEY = 'ceh-random-session';
 const BACKUP_APP = 'ceh-mobile-practice';
 const BACKUP_KIND = 'marked-questions';
 const BACKUP_VERSION = 1;
@@ -18,11 +19,18 @@ const SOURCE_LABELS = {
 
 let questions = [];
 let sourceGroups = [];
+let questionById = new Map();
+let randomOrder = [];
 let currentIndex = 0;
 let answerVisible = false;
 let darkMode = localStorage.getItem('ceh-theme') === 'dark';
 let markedIds = loadMarkedIds();
-let practiceMode = localStorage.getItem(PRACTICE_MODE_KEY) === 'marked' ? 'marked' : 'all';
+let practiceMode = loadPracticeMode();
+
+function loadPracticeMode() {
+  const stored = localStorage.getItem(PRACTICE_MODE_KEY);
+  return stored === 'marked' || stored === 'random' ? stored : 'all';
+}
 
 function normalizeIds(values) {
   if (!Array.isArray(values)) return [];
@@ -82,10 +90,72 @@ function saveMarkedIds() {
   }
 }
 
+function shuffleIds(ids) {
+  const shuffled = [...ids];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function shuffledQuestionIds(avoidFirstId = null) {
+  const order = shuffleIds(questions.map(question => question.id));
+  if (order.length > 1 && avoidFirstId !== null && order[0] === avoidFirstId) {
+    const swapIndex = 1 + Math.floor(Math.random() * (order.length - 1));
+    [order[0], order[swapIndex]] = [order[swapIndex], order[0]];
+  }
+  return order;
+}
+
+function isValidRandomOrder(order) {
+  if (!Array.isArray(order) || order.length !== questions.length) return false;
+  const seen = new Set();
+  for (const id of order) {
+    if (!questionById.has(id) || seen.has(id)) return false;
+    seen.add(id);
+  }
+  return true;
+}
+
+function loadRandomSession() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(RANDOM_SESSION_KEY) || 'null');
+    if (!stored || !Array.isArray(stored.order) || !Number.isInteger(stored.index)) return null;
+    return stored;
+  } catch {
+    return null;
+  }
+}
+
+function saveRandomSession() {
+  if (practiceMode !== 'random' || !randomOrder.length) return;
+  try {
+    localStorage.setItem(RANDOM_SESSION_KEY, JSON.stringify({
+      order: randomOrder,
+      index: currentIndex,
+    }));
+  } catch {
+    // 亂序進度寫不進去時，仍可繼續操作
+  }
+}
+
+function clearRandomSession() {
+  try {
+    localStorage.removeItem(RANDOM_SESSION_KEY);
+  } catch {
+    // 清除失敗不影響目前操作
+  }
+}
+
 function activeQuestions() {
-  return practiceMode === 'marked'
-    ? questions.filter(question => markedIds.has(question.id))
-    : questions;
+  if (practiceMode === 'marked') {
+    return questions.filter(question => markedIds.has(question.id));
+  }
+  if (practiceMode === 'random') {
+    return randomOrder.map(id => questionById.get(id)).filter(Boolean);
+  }
+  return questions;
 }
 
 function rememberQuestion(question) {
@@ -102,6 +172,7 @@ function syncQuestion(question) {
   const url = new URL(window.location.href);
   url.searchParams.set('q', question.id);
   history.replaceState(null, '', url);
+  saveRandomSession();
 }
 
 function applyTheme() {
@@ -124,6 +195,7 @@ function escapeHtml(value = '') {
 
 function headerMarkup() {
   const inMarkedMode = practiceMode === 'marked';
+  const inRandomMode = practiceMode === 'random';
   return `
     <header class="site-header">
       <div class="site-header-inner">
@@ -133,7 +205,11 @@ function headerMarkup() {
         </a>
         <div class="header-status"><span></span>Source verified</div>
         <button type="button" class="header-mode-toggle ${inMarkedMode ? 'is-active' : ''}" data-mode-toggle aria-pressed="${inMarkedMode}" title="${inMarkedMode ? '回到全部題庫' : '只刷標註的難題'}">
-          ${inMarkedMode ? '← 全部題庫' : `刷難題 (${markedIds.size})`}
+          <span class="toggle-label-long">${inMarkedMode ? '← 全部題庫' : `刷難題 (${markedIds.size})`}</span>
+          <span class="toggle-label-short">${inMarkedMode ? '← 全部' : `難題 ${markedIds.size}`}</span>
+        </button>
+        <button type="button" class="header-mode-toggle header-random-toggle ${inRandomMode ? 'is-active' : ''}" data-random-toggle aria-pressed="${inRandomMode}" title="${inRandomMode ? '回到全部題庫原本的順序' : '把全部題庫打亂順序，一直刷下去'}">
+          ${inRandomMode ? '← 順序' : '隨機'}
         </button>
         <button type="button" class="sync-toggle" data-sync-open aria-haspopup="dialog" title="備份與還原難題">
           <span class="sync-toggle-icon" aria-hidden="true">⇅</span>
@@ -230,6 +306,7 @@ function importBackup(text, mode) {
   localStorage.setItem(PRACTICE_MODE_KEY, practiceMode);
   answerVisible = false;
   currentIndex = 0;
+  if (practiceMode === 'random') saveRandomSession();
   renderQuestion();
 
   return { added, total: markedIds.size, skipped: skipped + dropped };
@@ -368,8 +445,12 @@ function renderQuestion() {
   const answerIndex = question.correctIndex;
   const progress = ((currentIndex + 1) / list.length) * 100;
   const inMarkedMode = practiceMode === 'marked';
+  const inRandomMode = practiceMode === 'random';
   const isMarked = markedIds.has(question.id);
-  const jumpLabel = inMarkedMode ? '跳至難題序號' : '跳至題號';
+  const isLastQuestion = currentIndex === list.length - 1;
+  const nextLabel = inRandomMode && isLastQuestion ? '下一輪' : '下一題';
+  const nextDisabled = !inRandomMode && isLastQuestion;
+  const jumpLabel = inRandomMode ? '跳至本輪序號' : inMarkedMode ? '跳至難題序號' : '跳至題號';
   const sourceOptions = sourceGroups.map(group => `
     <option value="${escapeHtml(group.source)}" ${group.source === question.source ? 'selected' : ''}>
       ${escapeHtml(SOURCE_LABELS[group.source] || group.source)} (${group.count})
@@ -382,7 +463,7 @@ function renderQuestion() {
     <main class="reader-shell">
       <aside class="reader-sidebar">
         <div class="question-index">
-          <span>${inMarkedMode ? 'MARKED' : 'QUESTION'}</span>
+          <span>${inRandomMode ? 'RANDOM' : inMarkedMode ? 'MARKED' : 'QUESTION'}</span>
           <strong>${String(currentIndex + 1).padStart(3, '0')}</strong>
           <small>of ${list.length}</small>
         </div>
@@ -408,7 +489,7 @@ function renderQuestion() {
 
       <article class="question-page">
         <div class="mobile-meta">
-          <span>${inMarkedMode ? '難題' : 'Question'} ${currentIndex + 1} / ${list.length}</span>
+          <span>${inRandomMode ? '亂序' : inMarkedMode ? '難題' : 'Question'} ${currentIndex + 1} / ${list.length}</span>
           <span>${escapeHtml(question.topic || 'General CEH')}</span>
         </div>
         <form class="question-jump mobile-question-jump" data-question-jump>
@@ -428,6 +509,12 @@ function renderQuestion() {
             <span aria-hidden="true">${isMarked ? '★' : '☆'}</span>
             ${isMarked ? '已標註難題' : '標註為難題'}
           </button>
+          ${inRandomMode ? `
+            <button type="button" class="action-button reshuffle-toggle" data-random-reshuffle title="重新洗牌，從新的一輪開始">
+              <span aria-hidden="true">↻</span>
+              重新洗牌
+            </button>
+          ` : ''}
         </div>
 
         <h1 id="question-title" tabindex="-1">${escapeHtml(question.question)}</h1>
@@ -444,7 +531,7 @@ function renderQuestion() {
 
         <nav class="desktop-nav" aria-label="題目導覽">
           <button type="button" data-direction="previous" ${currentIndex === 0 ? 'disabled' : ''}>← 上一題</button>
-          <button type="button" class="next" data-direction="next" ${currentIndex === list.length - 1 ? 'disabled' : ''}>下一題 →</button>
+          <button type="button" class="next" data-direction="next" ${nextDisabled ? 'disabled' : ''}>${nextLabel} →</button>
           <button type="button" class="answer-toggle" data-answer-toggle aria-expanded="${answerVisible}">
             ${answerVisible ? '隱藏答案' : '顯示答案'}
           </button>
@@ -456,8 +543,8 @@ function renderQuestion() {
         <button type="button" data-direction="previous" ${currentIndex === 0 ? 'disabled' : ''}>
           <span aria-hidden="true">←</span> 上一題
         </button>
-        <button type="button" class="next" data-direction="next" ${currentIndex === list.length - 1 ? 'disabled' : ''}>
-          下一題 <span aria-hidden="true">→</span>
+        <button type="button" class="next" data-direction="next" ${nextDisabled ? 'disabled' : ''}>
+          ${nextLabel} <span aria-hidden="true">→</span>
         </button>
         <button type="button" class="answer-toggle" data-answer-toggle aria-expanded="${answerVisible}">
           ${answerVisible ? '隱藏答案' : '顯示答案'}
@@ -487,8 +574,12 @@ function renderQuestion() {
     select.addEventListener('change', () => moveToSource(select.value));
   });
   document.querySelector('[data-mark-toggle]').addEventListener('click', toggleMark);
+  document.querySelector('[data-random-reshuffle]')?.addEventListener('click', reshuffleRandom);
   document.querySelectorAll('[data-mode-toggle]').forEach(button => {
     button.addEventListener('click', togglePracticeMode);
+  });
+  document.querySelectorAll('[data-random-toggle]').forEach(button => {
+    button.addEventListener('click', toggleRandomMode);
   });
 }
 
@@ -506,6 +597,9 @@ function renderMarkedEmpty() {
   bindSyncToggle();
   document.querySelectorAll('[data-mode-toggle]').forEach(button => {
     button.addEventListener('click', togglePracticeMode);
+  });
+  document.querySelectorAll('[data-random-toggle]').forEach(button => {
+    button.addEventListener('click', toggleRandomMode);
   });
 }
 
@@ -536,6 +630,7 @@ function toggleMark() {
 function togglePracticeMode() {
   const current = activeQuestions()[currentIndex];
   practiceMode = practiceMode === 'marked' ? 'all' : 'marked';
+  clearRandomSession();
   localStorage.setItem(PRACTICE_MODE_KEY, practiceMode);
   answerVisible = false;
 
@@ -549,6 +644,49 @@ function togglePracticeMode() {
   const nextIndex = current ? list.findIndex(question => question.id === current.id) : -1;
   currentIndex = nextIndex >= 0 ? nextIndex : 0;
   syncQuestion(list[currentIndex]);
+  renderQuestion();
+  scrollToQuestion();
+}
+
+function toggleRandomMode() {
+  const current = activeQuestions()[currentIndex];
+  answerVisible = false;
+
+  if (practiceMode === 'random') {
+    practiceMode = 'all';
+    localStorage.setItem(PRACTICE_MODE_KEY, practiceMode);
+    clearRandomSession();
+
+    const list = activeQuestions();
+    const nextIndex = current ? list.findIndex(question => question.id === current.id) : -1;
+    currentIndex = nextIndex >= 0 ? nextIndex : 0;
+    syncQuestion(list[currentIndex]);
+    renderQuestion();
+    scrollToQuestion();
+    return;
+  }
+
+  practiceMode = 'random';
+  localStorage.setItem(PRACTICE_MODE_KEY, practiceMode);
+  randomOrder = shuffledQuestionIds(current ? current.id : null);
+  currentIndex = 0;
+
+  const list = activeQuestions();
+  syncQuestion(list[currentIndex]);
+  renderQuestion();
+  scrollToQuestion();
+}
+
+function reshuffleRandom() {
+  if (practiceMode !== 'random') return;
+  const current = activeQuestions()[currentIndex];
+  randomOrder = shuffledQuestionIds(current ? current.id : null);
+  currentIndex = 0;
+  answerVisible = false;
+
+  const list = activeQuestions();
+  if (!list.length) return;
+  syncQuestion(list[0]);
   renderQuestion();
   scrollToQuestion();
 }
@@ -569,6 +707,20 @@ function jumpToQuestion(value) {
 function moveQuestion(direction) {
   const list = activeQuestions();
   if (!list.length) return;
+
+  if (practiceMode === 'random' && direction === 'next' && currentIndex === list.length - 1) {
+    const lastQuestion = list[currentIndex];
+    randomOrder = shuffledQuestionIds(lastQuestion ? lastQuestion.id : null);
+    currentIndex = 0;
+    answerVisible = false;
+
+    const nextList = activeQuestions();
+    syncQuestion(nextList[0]);
+    renderQuestion();
+    scrollToQuestion();
+    return;
+  }
+
   const offset = direction === 'next' ? 1 : -1;
   const nextIndex = Math.min(list.length - 1, Math.max(0, currentIndex + offset));
   if (nextIndex === currentIndex) return;
@@ -582,8 +734,22 @@ function moveQuestion(direction) {
 
 function moveToSource(source) {
   const list = activeQuestions();
-  const nextIndex = list.findIndex(question => question.source === source);
-  if (nextIndex < 0) return;
+  if (!list.length) return;
+
+  let nextIndex = -1;
+  if (practiceMode === 'random') {
+    for (let offset = 1; offset <= list.length; offset += 1) {
+      const index = (currentIndex + offset) % list.length;
+      if (list[index].source === source) {
+        nextIndex = index;
+        break;
+      }
+    }
+  } else {
+    nextIndex = list.findIndex(question => question.source === source);
+  }
+
+  if (nextIndex < 0 || nextIndex === currentIndex) return;
   currentIndex = nextIndex;
   answerVisible = false;
   syncQuestion(list[currentIndex]);
@@ -612,10 +778,25 @@ async function boot() {
     }));
     questions = questionBanks.flat().sort((a, b) => a.id - b.id);
     if (!questions.length) throw new Error('Empty question bank');
+    questionById = new Map(questions.map(question => [question.id, question]));
 
     if (practiceMode === 'marked' && !markedIds.size) {
       practiceMode = 'all';
       localStorage.setItem(PRACTICE_MODE_KEY, practiceMode);
+    }
+
+    let resumeRandomIndex = 0;
+    if (practiceMode === 'random') {
+      const session = loadRandomSession();
+      if (session && isValidRandomOrder(session.order)) {
+        randomOrder = session.order;
+        resumeRandomIndex = Math.min(Math.max(session.index, 0), randomOrder.length - 1);
+      } else {
+        randomOrder = shuffledQuestionIds();
+        resumeRandomIndex = 0;
+      }
+    } else {
+      clearRandomSession();
     }
 
     const requestedQuestion = Number(new URLSearchParams(location.search).get('q'));
@@ -631,7 +812,10 @@ async function boot() {
       requestedIndex = list.findIndex(question => question.id === questionToRestore);
     }
 
-    currentIndex = requestedIndex >= 0 ? requestedIndex : 0;
+    currentIndex = requestedIndex >= 0
+      ? requestedIndex
+      : practiceMode === 'random' ? resumeRandomIndex : 0;
+    list = activeQuestions();
     syncQuestion(list[currentIndex]);
     renderQuestion();
   } catch (error) {
