@@ -1,5 +1,4 @@
 const DATA_URLS = [
-  'data/source-questions/NEW-CEH-312-50v13-Q740.json',
   'data/source-questions/NEW-312-50V13-1112Q.json',
 ];
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -13,7 +12,6 @@ const BACKUP_KIND = 'marked-questions';
 const BACKUP_VERSION = 1;
 const BACKUP_HISTORY_SIZE = 5;
 const SOURCE_LABELS = {
-  'NEW-CEH-312-50v13-Q740.pdf': 'CEH Q740',
   'NEW-312-50V13-1112Q.pdf': 'CEH 1112Q',
 };
 

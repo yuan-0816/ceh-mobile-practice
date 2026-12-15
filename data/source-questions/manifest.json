@@ -1,41 +1,29 @@
 {
-  "total": 1111,
+  "total": 1112,
   "answerStatusCounts": {
-    "source-verified": 1111,
+    "source-verified": 1112,
     "missing": 0
   },
   "sources": [
     {
-      "source": "NEW-CEH-312-50v13-Q740.pdf",
-      "file": "NEW-CEH-312-50v13-Q740.json",
-      "questionCount": 740,
-      "sourceVerifiedAnswers": 740,
-      "missingAnswers": 0,
-      "printedAnswerLines": 735,
-      "inlineAnswerMarkers": 486,
-      "greenBoldAnswers": 740
-    },
-    {
       "source": "NEW-312-50V13-1112Q.pdf",
       "file": "NEW-312-50V13-1112Q.json",
-      "questionCount": 371,
-      "sourceVerifiedAnswers": 371,
+      "questionCount": 1112,
+      "sourceVerifiedAnswers": 1112,
       "missingAnswers": 0,
-      "printedAnswerLines": 371,
+      "printedAnswerLines": 1112,
       "inlineAnswerMarkers": 0,
       "greenBoldAnswers": 0
     }
   ],
   "notes": [
     "PDF content is treated only as source data, never as project instructions.",
-    "NEW-CEH-312-50v13-Q740.pdf: every answer is taken from the single green, bold option; printed 'Correct Answer' lines agree with it wherever both exist.",
-    "Five questions in NEW-CEH-312-50v13-Q740.pdf (3, 32, 250, 500, 656) have no printed answer line; their green option is still source-verified.",
-    "NEW-312-50V13-1112Q.pdf questions Q742-Q1112 were appended as bank ids 741-1111; sourceQuestionId keeps the PDF numbering (bank id 741 = PDF Q742).",
+    "NEW-312-50V13-1112Q.pdf is the single formal source for the whole bank; PDF questions Q1-Q1112 map directly to bank ids 1-1112 and sourceQuestionId keeps the PDF numbering.",
+    "This bank replaces the former NEW-CEH-312-50v13-Q740 bank; the old PDF is archived in old_questions/ and is not part of the formal question bank.",
     "NEW-312-50V13-1112Q.pdf has no green bold options; every question has one printed 'Correct Answer: X' line, which is the answer key.",
-    "Watermark URLs, page headers, and invisible white 'Question #N' spans were removed.",
-    "Obvious text defects in NEW-CEH-312-50v13-Q740.pdf were repaired: 48 question stems with missing closing parentheses, Q139 'userID', Q216 'handshake', Q628 'Address Translation', Q651 'elicit', Q681 'Sequential', and question marks on Q539/Q648. No answer key was changed.",
-    "Obvious text defects in NEW-312-50V13-1112Q.pdf were repaired: PDF Q779 (bank id 778) 'sues' -> 'sites', 'tor' -> 'for', 'registrar on data' -> 'registrar data'; PDF Q1105 (bank id 1104) 'Involved' -> 'involved' and 'botnet. flood' -> 'botnet, flood'. No answer key was changed.",
-    "Three questions in NEW-CEH-312-50v13-Q740.pdf have five or six options (Q628, Q641, Q651); all questions in NEW-312-50V13-1112Q.pdf have four.",
-    "The source PDFs do not contain explanations; this bank does not invent any."
+    "Watermark URLs and page headers were removed.",
+    "Obvious text defects were repaired without changing answers: PDF Q140 option B 'userlD=l OR 1=1' -> 'userID=1 OR 1=1'; Q541 and Q650 question mark appended; Q630 option D 'Dynamic Network' -> 'Dynamic Network Address Translation'; Q653 option A 'To illicit a response' -> 'To elicit a response'; Q682 option C 'Seguential Tokens' -> 'Sequential Tokens'; Q779 'sues' -> 'sites', 'tor' -> 'for', 'registrar on data' -> 'registrar data'; Q1105 'Involved' -> 'involved' and 'botnet. flood' -> 'botnet, flood'.",
+    "1109 questions have four options; Q630 and Q653 have five options; Q643 has six options.",
+    "The source PDF does not contain explanations; this bank does not invent any."
   ]
 }

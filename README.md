@@ -4,17 +4,16 @@
 
 ## 目前題庫
 
-- **740 題**，來源為 `questions/NEW-CEH-312-50v13-Q740.pdf`（Q1–Q740，編號連續）。
+- **1112 題**，來源為 `questions/NEW-312-50V13-1112Q.pdf`（PDF Q1–Q1112，編號連續），題庫 id 1–1112 與 PDF 題號一致。
 - 全部保留英文原題；目前**尚未提供繁體中文翻譯**。
-- 737 題為 4 個選項；Q628、Q651 為 5 個選項；Q641 為 6 個選項。
-- 答案以 PDF 的**綠色粗體選項**為準，全部 740 題都是 `source-verified`。
-- 735 題另有 `Correct Answer:` 行，已與綠標交叉比對，結果 0 衝突。
-- Q3、Q32、Q250、Q500、Q656 沒有 `Correct Answer:` 行，仍以綠標作為來源答案。
+- 1109 題為 4 個選項；Q630、Q653 為 5 個選項；Q643 為 6 個選項。
+- 答案以每題 PDF 的 `Correct Answer: X` 行為準，全部 1112 題都是 `source-verified`。
 - PDF 沒有逐題解析，本題庫不自行生成官方解析。
 - `topic` 是程式依關鍵字做的近似分類，只是介面輔助，不代表 EC-Council 官方分類。
-- 來源 PDF 的明顯缺字、缺右括號與錯字已做最小修正，記錄在 `data/source-questions/manifest.json` 與 `scripts/import_pdfs.py`。
+- 來源 PDF 的明顯缺字與錯字已做最小修正，記錄在 `data/source-questions/manifest.json` 與 `scripts/import_new_bank.py`。
+- 舊的 `NEW-CEH-312-50v13-Q740.pdf` 已移到 `old_questions/` 歸檔，不再作為正式題庫來源。
 
-> `source-verified` 只代表「與來源 PDF 的綠標一致」，不代表已獨立驗證每一題的技術正確性。若要做技術事實審核，應另建立 review 流程，不應把推測直接覆蓋來源答案。
+> `source-verified` 只代表「與來源 PDF 的 `Correct Answer:` 行一致」，不代表已獨立驗證每一題的技術正確性。若要做技術事實審核，應另建立 review 流程，不應把推測直接覆蓋來源答案。
 
 ## 目前功能
 
@@ -47,8 +46,8 @@
   "kind": "marked-questions",
   "version": 1,
   "exportedAt": "2026-12-13T07:50:15.452Z",
-  "questionBank": "NEW-CEH-312-50v13-Q740.pdf",
-  "totalQuestions": 740,
+  "questionBank": "NEW-312-50V13-1112Q.pdf",
+  "totalQuestions": 1112,
   "markedCount": 138,
   "markedIds": [329, 331, 333]
 }
@@ -107,7 +106,7 @@ http://localhost:8080
 
 ## 題庫資料格式
 
-正式資料：`data/source-questions/NEW-CEH-312-50v13-Q740.json`
+正式資料：`data/source-questions/NEW-312-50V13-1112Q.json`
 
 ```json
 {
@@ -123,7 +122,7 @@ http://localhost:8080
   "sourceAnswerText": "D",
   "answerStatus": "source-verified",
   "topic": "Network and Perimeter Hacking",
-  "source": "NEW-CEH-312-50v13-Q740.pdf"
+  "source": "NEW-312-50V13-1112Q.pdf"
 }
 ```
 
@@ -133,25 +132,31 @@ http://localhost:8080
 - 重新匯入題庫：
 
 ```bash
-uv run --with pymupdf python scripts/import_pdfs.py
+uv run --with pymupdf python scripts/import_new_bank.py
+```
+
+- 獨立重讀檢查：
+
+```bash
+uv run --with pymupdf python scripts/verify_bank.py
 ```
 
 ## 答案與題目檢查
 
 匯入腳本會執行下列檢查，任一項失敗就不會覆寫題庫：
 
-- 題號必須是 1–740 且連續、唯一。
+- 題號必須是 1–1112 且連續、唯一，`sourceQuestionId` 與題庫 id 一致。
 - 每題必須有 4–6 個非空選項，選項之間不可重複。
-- `correctIndex` 必須對應 `answerLetter`，且 `answerText` 必須等於該選項。
-- 綠標答案必須每題恰好一個；有 `Correct Answer:` 行時必須與綠標一致。
+- 每題必須恰好有一行 `Correct Answer: X`，且答案字母必須是實際選項之一。
+- `correctIndex` 必須對應 `answerLetter`，`answerText` 必須等於 `options[correctIndex]`。
 - 題目、選項不可殘留浮水印、`Question #`、`Correct Answer` 等解析雜訊。
 - 題目文字不可重複。
 
-本次另做新舊題庫交叉比對：413 題文字相同，其中 35 題的答案文字有實質差異。差異多來自舊題庫的答案不同、選項順序不同或舊資料本身有誤，不代表新題庫一定錯誤；若要逐題做技術事實審核，應另建立可追溯的 review 記錄。
+`scripts/verify_bank.py` 會用獨立程式路徑重新讀取 `NEW-312-50V13-1112Q.pdf`，逐題比對 1112 題的題目、選項與答案，包括 `answerLetter`、`sourceAnswerText`、`correctIndex`、`answerText` 是否與 PDF 的 `Correct Answer: X` 行及其對應選項一致，也會檢查 manifest 與前端載入設定。
 
 ## 下一版建議
 
-1. 對 740 題做技術事實審核，將有爭議的綠標答案標記為 `review-needed`，不直接覆蓋來源。
+1. 對 1112 題做技術事實審核，將有爭議的答案標記為 `review-needed`，不直接覆蓋來源。
 2. 加入繁體中文翻譯（`questionZh`／`optionsZh`），保留英文原題。
 3. 實作學習模式、錯題／收藏複習與模擬考。
 4. 加入 Domain 篩選與真正的 spaced repetition。

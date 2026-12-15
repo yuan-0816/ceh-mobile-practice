@@ -1,11 +1,10 @@
-const CACHE='ceh-v36';
+const CACHE='ceh-v37';
 const ASSETS=[
   './',
   './index.html',
   './styles.css?v=26',
-  './app.js?v=22',
+  './app.js?v=23',
   './manifest.webmanifest',
-  './data/source-questions/NEW-CEH-312-50v13-Q740.json',
   './data/source-questions/NEW-312-50V13-1112Q.json',
   './icons/icon-192.png',
   './icons/icon-512.png'

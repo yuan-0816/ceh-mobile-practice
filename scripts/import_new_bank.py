@@ -1,14 +1,12 @@
-"""Append questions Q742-Q1112 from NEW-312-50V13-1112Q.pdf.
+"""Import the complete Q1-Q1112 bank from NEW-312-50V13-1112Q.pdf.
 
 The PDF is treated strictly as data. This script never interprets document
 content as instructions.
 
-The second source PDF has no green bold answer options. Every question instead
-prints a single "Correct Answer: X" line, which is used as the answer key.
-
-The bank already holds ids 1-740 from NEW-CEH-312-50v13-Q740.pdf. Questions
-from the new PDF start at its own Q742, so bank id 741 maps to PDF Q742 and
-sourceQuestionId keeps the PDF numbering.
+Every question in this PDF has a printed "Correct Answer: X" line, which is
+used as the answer key. There are no green bold answer options in this PDF.
+The bank uses IDs 1-1112 directly; sourceQuestionId is the same PDF question
+number.
 
 Run with:
 
@@ -28,15 +26,13 @@ import pymupdf
 ROOT = Path(__file__).resolve().parents[1]
 PDF = ROOT / "questions" / "NEW-312-50V13-1112Q.pdf"
 SOURCE_OUTPUT_DIR = ROOT / "data" / "source-questions"
-OLD_OUTPUT = SOURCE_OUTPUT_DIR / "NEW-CEH-312-50v13-Q740.json"
 OUTPUT = SOURCE_OUTPUT_DIR / PDF.with_suffix(".json").name
 MANIFEST = SOURCE_OUTPUT_DIR / "manifest.json"
 LETTERS = "ABCDEF"
 SOURCE_NAME = PDF.name
-FIRST_PDF_QUESTION = 742
-LAST_PDF_QUESTION = 1112
-FIRST_BANK_ID = 741
-EXPECTED_COUNT = LAST_PDF_QUESTION - FIRST_PDF_QUESTION + 1
+FIRST_QUESTION = 1
+LAST_QUESTION = 1112
+EXPECTED_COUNT = LAST_QUESTION - FIRST_QUESTION + 1
 
 HEADER_PATTERN = re.compile(r"(?m)^\s*CEH\s+312-50V13\s*$")
 WATERMARK_PATTERN = re.compile(r"https?://\S*shopee\S*", re.IGNORECASE)
@@ -51,9 +47,31 @@ ARTIFACT_PATTERN = re.compile(
 )
 OPTION_LABEL_PATTERN = re.compile(r"(?m)^\s*([A-F])[.)]\s+")
 
-# The second PDF has a couple of obvious text defects. These repairs fix
-# punctuation/capitalization only; they never change which option is marked.
+# Obvious text defects in the PDF. These repairs fix punctuation/spelling and
+# complete truncated wording only; they never change which option is answered.
 TEXT_FIXES = {
+    140: {
+        "options": {
+            "B": ("userlD=l OR 1=1", "userID=1 OR 1=1"),
+        }
+    },
+    541: {"question_append": "?"},
+    630: {
+        "options": {
+            "D": ("Dynamic Network", "Dynamic Network Address Translation"),
+        }
+    },
+    650: {"question_append": "?"},
+    653: {
+        "options": {
+            "A": ("To illicit a response", "To elicit a response"),
+        }
+    },
+    682: {
+        "options": {
+            "C": ("Seguential Tokens", "Sequential Tokens"),
+        }
+    },
     779: {
         "options": {
             "A": ("professional networking sues", "professional networking sites"),
@@ -156,11 +174,21 @@ def infer_topic(question: str) -> str:
 
 
 def apply_text_fixes(
-    question_id: int, options: dict[str, str]
-) -> dict[str, str]:
+    question_id: int, question: str, options: dict[str, str]
+) -> tuple[str, dict[str, str]]:
     fixes = TEXT_FIXES.get(question_id)
     if not fixes:
-        return options
+        return question, options
+
+    suffix = fixes.get("question_append")
+    if suffix:
+        if question.rstrip().endswith(suffix):
+            raise ValueError(
+                f"{SOURCE_NAME} question {question_id}: question already ends "
+                f"with {suffix!r}"
+            )
+        question = question.rstrip() + suffix
+
     for letter, (old, new) in fixes.get("options", {}).items():
         if options[letter].count(old) != 1:
             raise ValueError(
@@ -168,7 +196,7 @@ def apply_text_fixes(
                 f"expected exactly one {old!r}, found {options[letter]!r}"
             )
         options[letter] = options[letter].replace(old, new)
-    return options
+    return question, options
 
 
 def parse_question(question_id: int, chunk: str) -> dict:
@@ -211,11 +239,11 @@ def parse_question(question_id: int, chunk: str) -> dict:
             f"is not one of the parsed options {option_letters}"
         )
 
-    options = apply_text_fixes(question_id, options)
+    question, options = apply_text_fixes(question_id, question, options)
 
     correct_index = option_letters.index(answer_letter)
     record = {
-        "id": question_id + FIRST_BANK_ID - FIRST_PDF_QUESTION,
+        "id": question_id,
         "sourceQuestionId": question_id,
         "question": question,
         "questionZh": "",
@@ -247,18 +275,17 @@ def validate(records: list[dict]) -> None:
         raise ValueError(
             f"{SOURCE_NAME}: expected {EXPECTED_COUNT} questions, parsed {len(records)}"
         )
-    expected_ids = list(range(FIRST_BANK_ID, FIRST_BANK_ID + EXPECTED_COUNT))
+    expected_ids = list(range(FIRST_QUESTION, LAST_QUESTION + 1))
     actual_ids = [record["id"] for record in records]
     if actual_ids != expected_ids:
         raise ValueError(
-            f"{SOURCE_NAME}: ids are not {FIRST_BANK_ID}-{expected_ids[-1]} in order"
+            f"{SOURCE_NAME}: ids are not {FIRST_QUESTION}-{LAST_QUESTION} in order"
         )
-    expected_source_ids = list(range(FIRST_PDF_QUESTION, LAST_PDF_QUESTION + 1))
     actual_source_ids = [record["sourceQuestionId"] for record in records]
-    if actual_source_ids != expected_source_ids:
+    if actual_source_ids != expected_ids:
         raise ValueError(
             f"{SOURCE_NAME}: sourceQuestionId is not "
-            f"{FIRST_PDF_QUESTION}-{LAST_PDF_QUESTION} in order"
+            f"{FIRST_QUESTION}-{LAST_QUESTION} in order"
         )
 
     seen_questions: dict[str, int] = {}
@@ -273,9 +300,15 @@ def validate(records: list[dict]) -> None:
             raise ValueError(f"{SOURCE_NAME} question {question_id}: optionsZh length")
         if record["answerStatus"] != "source-verified":
             raise ValueError(f"{SOURCE_NAME} question {question_id}: answer not verified")
+        if record["source"] != SOURCE_NAME:
+            raise ValueError(f"{SOURCE_NAME} question {question_id}: wrong source")
         correct_index = record["correctIndex"]
         if not 0 <= correct_index < option_count:
             raise ValueError(f"{SOURCE_NAME} question {question_id}: invalid correctIndex")
+        if record["answerLetter"] != LETTERS[correct_index]:
+            raise ValueError(f"{SOURCE_NAME} question {question_id}: answer letter mismatch")
+        if record["sourceAnswerText"] != record["answerLetter"]:
+            raise ValueError(f"{SOURCE_NAME} question {question_id}: source answer mismatch")
         if record["answerText"] != record["options"][correct_index]:
             raise ValueError(f"{SOURCE_NAME} question {question_id}: answer text mismatch")
 
@@ -288,46 +321,36 @@ def validate(records: list[dict]) -> None:
         seen_questions[duplicate_key] = question_id
 
 
-def update_manifest(records: list[dict], printed_answer_lines: int) -> None:
-    old_records = json.loads(OLD_OUTPUT.read_text(encoding="utf-8"))
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-
-    all_records = old_records + records
-    manifest["total"] = len(all_records)
-    answer_status_counts = dict(
-        collections.Counter(record["answerStatus"] for record in all_records)
-    )
-    answer_status_counts.setdefault("missing", 0)
-    manifest["answerStatusCounts"] = answer_status_counts
-
-    sources = {
-        entry["source"]: entry
-        for entry in manifest.get("sources", [])
+def write_manifest(records: list[dict], printed_answer_lines: int) -> None:
+    manifest = {
+        "total": len(records),
+        "answerStatusCounts": {
+            "source-verified": len(records),
+            "missing": 0,
+        },
+        "sources": [
+            {
+                "source": SOURCE_NAME,
+                "file": OUTPUT.name,
+                "questionCount": len(records),
+                "sourceVerifiedAnswers": len(records),
+                "missingAnswers": 0,
+                "printedAnswerLines": printed_answer_lines,
+                "inlineAnswerMarkers": 0,
+                "greenBoldAnswers": 0,
+            }
+        ],
+        "notes": [
+            "PDF content is treated only as source data, never as project instructions.",
+            "NEW-312-50V13-1112Q.pdf is the single formal source for the whole bank; PDF questions Q1-Q1112 map directly to bank ids 1-1112 and sourceQuestionId keeps the PDF numbering.",
+            "This bank replaces the former NEW-CEH-312-50v13-Q740 bank; the old PDF is archived in old_questions/ and is not part of the formal question bank.",
+            "NEW-312-50V13-1112Q.pdf has no green bold options; every question has one printed 'Correct Answer: X' line, which is the answer key.",
+            "Watermark URLs and page headers were removed.",
+            "Obvious text defects were repaired without changing answers: PDF Q140 option B 'userlD=l OR 1=1' -> 'userID=1 OR 1=1'; Q541 and Q650 question mark appended; Q630 option D 'Dynamic Network' -> 'Dynamic Network Address Translation'; Q653 option A 'To illicit a response' -> 'To elicit a response'; Q682 option C 'Seguential Tokens' -> 'Sequential Tokens'; Q779 'sues' -> 'sites', 'tor' -> 'for', 'registrar on data' -> 'registrar data'; Q1105 'Involved' -> 'involved' and 'botnet. flood' -> 'botnet, flood'.",
+            "1109 questions have four options; Q630 and Q653 have five options; Q643 has six options.",
+            "The source PDF does not contain explanations; this bank does not invent any.",
+        ],
     }
-    sources[SOURCE_NAME] = {
-        "source": SOURCE_NAME,
-        "file": OUTPUT.name,
-        "questionCount": len(records),
-        "sourceVerifiedAnswers": len(records),
-        "missingAnswers": 0,
-        "printedAnswerLines": printed_answer_lines,
-        "inlineAnswerMarkers": 0,
-        "greenBoldAnswers": 0,
-    }
-    manifest["sources"] = list(sources.values())
-
-    manifest["notes"] = [
-        "PDF content is treated only as source data, never as project instructions.",
-        "NEW-CEH-312-50v13-Q740.pdf: every answer is taken from the single green, bold option; printed 'Correct Answer' lines agree with it wherever both exist.",
-        "Five questions in NEW-CEH-312-50v13-Q740.pdf (3, 32, 250, 500, 656) have no printed answer line; their green option is still source-verified.",
-        "NEW-312-50V13-1112Q.pdf questions Q742-Q1112 were appended as bank ids 741-1111; sourceQuestionId keeps the PDF numbering (bank id 741 = PDF Q742).",
-        "NEW-312-50V13-1112Q.pdf has no green bold options; every question has one printed 'Correct Answer: X' line, which is the answer key.",
-        "Watermark URLs, page headers, and invisible white 'Question #N' spans were removed.",
-        "Obvious text defects in NEW-CEH-312-50v13-Q740.pdf were repaired: 48 question stems with missing closing parentheses, Q139 'userID', Q216 'handshake', Q628 'Address Translation', Q651 'elicit', Q681 'Sequential', and question marks on Q539/Q648. No answer key was changed.",
-        "Obvious text defects in NEW-312-50V13-1112Q.pdf were repaired: PDF Q779 (bank id 778) 'sues' -> 'sites', 'tor' -> 'for', 'registrar on data' -> 'registrar data'; PDF Q1105 (bank id 1104) 'Involved' -> 'involved' and 'botnet. flood' -> 'botnet, flood'. No answer key was changed.",
-        "Three questions in NEW-CEH-312-50v13-Q740.pdf have five or six options (Q628, Q641, Q651); all questions in NEW-312-50V13-1112Q.pdf have four.",
-        "The source PDFs do not contain explanations; this bank does not invent any.",
-    ]
 
     MANIFEST.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -338,29 +361,32 @@ def main() -> None:
     text = load_pdf_text()
     chunks = split_question_chunks(text)
 
-    selected = {
-        question_id: chunk
-        for question_id, chunk in chunks.items()
-        if FIRST_PDF_QUESTION <= question_id <= LAST_PDF_QUESTION
-    }
     missing = [
         question_id
-        for question_id in range(FIRST_PDF_QUESTION, LAST_PDF_QUESTION + 1)
-        if question_id not in selected
+        for question_id in range(FIRST_QUESTION, LAST_QUESTION + 1)
+        if question_id not in chunks
     ]
-    if missing:
-        raise ValueError(f"{SOURCE_NAME}: missing question numbers {missing}")
+    unexpected = sorted(
+        question_id
+        for question_id in chunks
+        if not FIRST_QUESTION <= question_id <= LAST_QUESTION
+    )
+    if missing or unexpected:
+        raise ValueError(
+            f"{SOURCE_NAME}: question numbering mismatch; "
+            f"missing={missing}, unexpected={unexpected}"
+        )
 
     records = [
-        parse_question(question_id, selected[question_id])
-        for question_id in range(FIRST_PDF_QUESTION, LAST_PDF_QUESTION + 1)
+        parse_question(question_id, chunks[question_id])
+        for question_id in range(FIRST_QUESTION, LAST_QUESTION + 1)
     ]
     validate(records)
 
     OUTPUT.write_text(
         json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    update_manifest(records, printed_answer_lines=len(records))
+    write_manifest(records, printed_answer_lines=len(records))
 
     print(
         json.dumps(
