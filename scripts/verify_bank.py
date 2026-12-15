@@ -268,6 +268,12 @@ check(
     bool(styles_ver and sw_styles_ver and styles_ver.group(1) == sw_styles_ver.group(1)),
     "styles.css version differs between index.html and sw.js",
 )
+data_ver_app = re.search(r"NEW-312-50V13-1112Q\.json\?v=(\d+)", app)
+data_ver_sw = re.search(r"\./data/source-questions/NEW-312-50V13-1112Q\.json\?v=(\d+)", sw)
+check(
+    bool(data_ver_app and data_ver_sw and data_ver_app.group(1) == data_ver_sw.group(1)),
+    "1112Q JSON version parameter differs between app.js and sw.js",
+)
 
 print(f"PDF questions parsed: {len(pdf)}")
 print(f"Bank records checked: {len(records)}")

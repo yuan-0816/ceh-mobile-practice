@@ -67,7 +67,7 @@
 - 以 `uv run --with pymupdf python scripts/verify_bank.py` 做獨立重讀與答案一致性檢查；會逐題確認 1112 題的題目、選項及答案（`answerLetter`、`sourceAnswerText`、`correctIndex`、`answerText`）都與 PDF 的 `Correct Answer: X` 行一致。
 - 未有可靠答案時，學習模式與模擬考不得對該題計分。
 - 保持所有網站資源使用相對路徑，確保網站可在 GitHub Pages 的 repository 子路徑運作。
-- 更新會被離線快取的檔案時，同步調高 `sw.js` 的 cache key，避免使用者停留在舊版本。
+- 更新會被離線快取的檔案時，同步調高 `sw.js` 的 cache key 與 `index.html`／`sw.js` 的資源版本參數，避免使用者停留在舊版本；題庫 JSON 的載入路徑也要帶版本參數（例如 `?v=2`），避免瀏覽器 HTTP 快取殘留舊題庫。
 - 不要提交密碼、Token、私密資料或第三方服務金鑰。
 
 ## 驗證清單

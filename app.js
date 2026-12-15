@@ -1,5 +1,5 @@
 const DATA_URLS = [
-  'data/source-questions/NEW-312-50V13-1112Q.json',
+  'data/source-questions/NEW-312-50V13-1112Q.json?v=2',
 ];
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const LAST_QUESTION_KEY = 'ceh-last-question';
